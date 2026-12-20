@@ -723,6 +723,30 @@ const TILES = [
 ];
 const tileOf = k => TILES.find(t => t.kind === k) || TILES[3];
 const TILE_BG = { audio: "--t-audio", video: "--t-video", mindmap: "--t-mind", report: "--t-report", flashcards: "--t-flash", quiz: "--t-quiz", infographic: "--t-info", slides: "--t-slides", table: "--t-table" };
+const TILE_DESC = {
+  video: "Narrated slideshow", mindmap: "See how ideas connect", report: "Briefings, guides, FAQs",
+  flashcards: "Drill the key facts", quiz: "Test what you know", infographic: "One-page visual summary",
+  slides: "Presentation deck", table: "Structured data, CSV",
+};
+// line icons (24×24, stroke = currentColor) — crisper and more consistent than emoji
+const ICON_PATHS = {
+  audio: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
+  mindmap: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.5 12h7M8 10.5l7.8-4M8 13.5l7.8 4"/>',
+  report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/>',
+  flashcards: '<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  infographic: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  slides: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M7 9h6M7 12h4"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  note: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+};
+const icon = (k, size = 20) => `<svg class="ico-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[k] || ICON_PATHS.report}</svg>`;
 
 let VIEW = null;
 function setStudioWidth(mode) {
@@ -745,19 +769,36 @@ function renderStudio() {
     ...S.nb.outputs.map(o => ({ t: "o", o, at: o.created })),
     ...S.nb.notes.map(n => ({ t: "n", n, at: n.created })),
   ].sort((a, b) => b.at - a.at);
+  const st = S.settings?.settings;
+  const hosts = st ? `${voiceName(st.host_a)} & ${voiceName(st.host_b)}` : "Two AI hosts";
+  const engine = st ? (st.host_a.split(":")[0] === "kokoro" ? "Kokoro" : st.host_a.split(":")[0] === "pocket" ? "Pocket" : "Chatterbox Turbo") : "your voices";
+  const busy = S.nb.outputs.filter(o => (LIVE[o.id]?.status || o.status) === "generating").length;
   body.innerHTML = `
-    <div class="studio-banner"><span style="font-size:26px">🎙️</span><div><div class="t">Audio Overviews in your own voices</div>
-      <div class="s">Chatterbox Turbo, Kokoro and Pocket — change the hosts with ✎ on the tile.</div></div></div>
-    <div class="tiles">${TILES.map(t => `
-      <button class="tile ${t.kind}" data-tile="${t.kind}"><span class="ti">${t.icon}</span><span class="tl">${t.label}</span>
-        <span class="edit" data-edit="${t.kind}" title="Customize">✎</span></button>`).join("")}</div>
-    <hr class="studio-sep">
-    ${items.length ? items.map(it => it.t === "o" ? outItemHTML(it.o) : noteItemHTML(it.n)).join("")
-      : `<div class="outputs-empty">✨ Studio output will be saved here.<br>After adding sources, click a tile to make an Audio Overview, study guide, mind map and more.</div>`}
-    <div class="note-fab"><button class="pill" id="addNote">📝 Add note</button></div>`;
+    <div class="studio-label">Create</div>
+    <div class="hero" data-tile="audio">
+      <div class="hero-eq" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="animation-delay:${(i * 137) % 900}ms;height:${30 + (i * 53) % 60}%"></i>`).join("")}</div>
+      <div class="hero-top"><span class="hero-badge">${icon("audio", 18)}</span><span class="hero-kicker">Audio Overview</span></div>
+      <div class="hero-title">Turn your sources into a podcast</div>
+      <div class="hero-sub">${esc(hosts)} · ${esc(engine)}</div>
+      <div class="hero-actions">
+        <button class="hero-go" data-go="audio">${icon("play", 14)} Generate</button>
+        <button class="hero-alt" data-edit="audio">${icon("pencil", 14)} Customize</button>
+      </div>
+    </div>
+    <div class="tiles">${TILES.filter(t => t.kind !== "audio").map(t => `
+      <button class="tile k-${t.kind}" data-tile="${t.kind}">
+        <span class="tile-ico">${icon(t.kind)}</span>
+        <span class="tile-txt"><span class="tl">${t.label}</span><span class="td">${TILE_DESC[t.kind]}</span></span>
+        <span class="edit" data-edit="${t.kind}" title="Customize">${icon("pencil", 14)}</span></button>`).join("")}</div>
+    <div class="studio-label lib">Library ${items.length ? `<span class="count">${items.length}</span>` : ""}${busy ? `<span class="busy"><span class="dot"></span>${busy} generating</span>` : ""}</div>
+    ${items.length ? `<div class="library">${items.map(it => it.t === "o" ? outItemHTML(it.o) : noteItemHTML(it.n)).join("")}</div>`
+      : `<div class="outputs-empty"><span class="empty-ico">${icon("sparkle", 26)}</span><b>Studio output will be saved here</b>
+         <span>After adding sources, pick a tool above to make an Audio Overview, study guide, mind map and more.</span></div>`}
+    <div class="note-fab"><button class="pill" id="addNote">${icon("note", 16)} Add note</button></div>`;
   $$("[data-tile]", body).forEach(b => b.onclick = e => {
     const k = b.dataset.tile;
     if (e.target.closest("[data-edit]") || k === "report") return customize(k);
+    if (k === "audio" && !e.target.closest("[data-go]")) return; // the hero card acts only through its buttons
     startStudio(k, {});
   });
   $$("[data-out]", body).forEach(r => r.onclick = e => {
@@ -791,14 +832,16 @@ function outItemHTML(o) {
     const dur = (o.segments || []).reduce((a, s) => a + s.seconds, 0);
     sub = `${t.label}${dur ? ` · ${fmtTime(dur)}` : ""} · ${ago(o.created)}`;
   }
-  return `<div class="out-item" data-out="${o.id}">
-    <span class="oi" style="background:var(${TILE_BG[o.kind]})">${status === "generating" ? `<span class="spinner"></span>` : t.icon}</span>
+  return `<div class="out-item ${status}" data-out="${o.id}">
+    <span class="oi k-${o.kind}">${icon(o.kind, 18)}</span>
     <span class="ot"><b>${esc(title)}</b><span>${sub}</span></span>
-    <button class="icon-btn x" data-del-out="${o.id}" title="Delete">🗑</button></div>`;
+    ${status === "ready" && (o.kind === "audio" || o.kind === "video") ? `<span class="oplay" title="Open player">${icon("play", 14)}</span>` : ""}
+    <button class="icon-btn x" data-del-out="${o.id}" title="Delete">${icon("trash", 16)}</button>
+    ${status === "generating" ? `<span class="oprog"></span>` : ""}</div>`;
 }
 function noteItemHTML(n) {
   return `<div class="out-item" data-note="${n.id}">
-    <span class="oi" style="background:var(--panel-2)">${n.from_chat ? "💬" : "📝"}</span>
+    <span class="oi k-note">${icon(n.from_chat ? "chat" : "note", 18)}</span>
     <span class="ot"><b>${esc(n.title)}</b><span>${n.from_chat ? "Saved response" : "Note"} · ${ago(n.created)}</span></span></div>`;
 }
 
@@ -1666,11 +1709,11 @@ $("#settingsBtn").onclick = async () => {
   $("#sCancel").onclick = closeModal;
   $("#sSave").onclick = async () => {
     const s = { llm_url: $("#sUrl").value.trim(), model: $("#sModel").value, host_a: $("#sA").value, host_b: $("#sB").value, narrator: $("#sN").value, speak_answers: $("#sSpeak").checked };
-    try { await api("/api/settings", { method: "PUT", body: s }); S.settings.settings = s; toast("Saved"); closeModal(); }
+    try { await api("/api/settings", { method: "PUT", body: s }); S.settings.settings = s; toast("Saved"); closeModal(); refreshStudioList(); }
     catch (e) { toast(e.message, true); }
   };
 };
 
 // ---------------------------------------------------------------- boot
-ensureVoices();
+ensureVoices().then(() => refreshStudioList());
 route();
