@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quire</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M9 8h9a5 5 0 0 1 5 5v11H14a5 5 0 0 1-5-5z' fill='%23fff'/><circle cx='22' cy='23' r='3' fill='%237c9cff'/></svg>">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" data-nav="/">
+    <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="8" class="brand-bg"/><path d="M9 8h9a5 5 0 0 1 5 5v11H14a5 5 0 0 1-5-5z" class="brand-fg"/><circle cx="22" cy="23" r="3" class="brand-dot"/></svg>
+    <span class="brand-name">Quire</span>
+  </a>
+  <div class="nb-title" id="nbTitleWrap" hidden>
+    <span id="nbEmoji" class="nb-emoji" title="Change emoji"></span>
+    <input id="nbTitle" class="nb-title-input" spellcheck="false" aria-label="Notebook title">
+  </div>
+  <div class="top-actions">
+    <button class="pill ghost" id="themeBtn" title="Light / dark">◐</button>
+    <button class="pill ghost" id="settingsBtn"><span class="ico">⚙</span> Settings</button>
+  </div>
+</header>
+
+<main id="home" class="home" hidden></main>
+
+<main id="workspace" class="workspace" hidden>
+  <!-- SOURCES -->
+  <section class="panel" id="sourcesPanel">
+    <div class="panel-head">
+      <h2>Sources</h2>
+      <button class="icon-btn" data-collapse="sourcesPanel" title="Collapse panel">⇤</button>
+    </div>
+    <div class="panel-body" id="sourcesBody"></div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="panel chat" id="chatPanel">
+    <div class="panel-head">
+      <h2>Chat</h2>
+      <div class="head-actions">
+        <button class="icon-btn" id="clearChat" title="Clear chat history">⟲</button>
+      </div>
+    </div>
+    <div class="panel-body chat-scroll" id="chatScroll">
+      <div id="overview"></div>
+      <div id="messages"></div>
+    </div>
+    <div class="composer-wrap">
+      <div class="suggestions" id="suggestions"></div>
+      <form class="composer" id="composer">
+        <textarea id="ask" rows="1" placeholder="Start typing…" autocomplete="off"></textarea>
+        <span class="src-count" id="srcCount"></span>
+        <button class="send" id="sendBtn" title="Send" type="submit">➤</button>
+      </form>
+      <div class="disclaimer">Quire runs on your own machine and can be inaccurate; check answers against the cited sources.</div>
+    </div>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="panel" id="studioPanel">
+    <div class="panel-head">
+      <h2 id="studioHeading">Studio</h2>
+      <div class="head-actions">
+        <button class="icon-btn" id="studioExpand" title="Expand" hidden>⤢</button>
+        <button class="icon-btn" data-collapse="studioPanel" title="Collapse panel">⇥</button>
+      </div>
+    </div>
+    <div class="panel-body" id="studioBody"></div>
+  </section>
+</main>
+
+<div class="modal-back" id="modalBack" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="popover" id="citePop" hidden></div>
+<div class="toasts" id="toasts"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
